@@ -1,0 +1,15 @@
+# Secretos y configuración local
+.env
+*.env
+*.yaml
+*.yml
+!.github/**/*.yml
+SOUL*.md
+
+# Datos reales de pacientes
+clinica_pacientes.csv
+*pacientes*.csv
+
+# Sistema
+.DS_Store
+Thumbs.db
