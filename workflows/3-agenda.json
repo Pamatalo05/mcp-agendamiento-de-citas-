@@ -1,0 +1,1328 @@
+{
+  "name": "Clínica demo - Agenda (sub-workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "accion"
+            },
+            {
+              "name": "cedula"
+            },
+            {
+              "name": "token"
+            },
+            {
+              "name": "especialidad"
+            },
+            {
+              "name": "slot_id"
+            },
+            {
+              "name": "fecha"
+            }
+          ]
+        }
+      },
+      "id": "690f2486-eb54-449d-8b48-7c19166591db",
+      "name": "Cuando Hermes llama",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -592,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza la entrada.\nconst inp = $('Cuando Hermes llama').first().json;\nconst norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\\s+/g, ' ');\nconst ced = String(inp.cedula || '').replace(/\\D/g, '');\nconst SAL = 'clinica-demo-2026'; // debe ser la MISMA sal del sub-workflow de validación\nfunction huella(t) {\n  let h1 = 0x811c9dc5, h2 = 0x01000193;\n  for (const ch of t) { h1 = Math.imul(h1 ^ ch.charCodeAt(0), 16777619) >>> 0; h2 = Math.imul(h2 ^ ch.charCodeAt(0), 2246822519) >>> 0; }\n  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');\n}\nconst ESPECIALIDADES = ['Medicina General', 'Pediatría', 'Cardiología', 'Dermatología', 'Ginecología', 'Traumatología'];\nconst esp = ESPECIALIDADES.find(e => norm(e) === norm(inp.especialidad)) || '';\n\nreturn [{ json: {\n  accion: norm(inp.accion), cedula: ced, valida: /^\\d{10}$/.test(ced), ref: huella(SAL + ced),\n  mask: ced.length === 10 ? ced.slice(0, 2) + '******' + ced.slice(-2) : 'invalida',\n  token: String(inp.token || '').trim() || '__sin_token__',\n  especialidad: esp,\n  fecha: String(inp.fecha || '').trim(),\n  slot_id: String(inp.slot_id || '').trim().toUpperCase() || '__sin_slot__',\n  ahora: Date.now()\n} }];\n"
+      },
+      "id": "1ebc4176-6519-4c8f-b4a1-5db0911e946f",
+      "name": "Preparar agenda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        64
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "kr2YJTIc8sS2k1iX",
+          "mode": "list",
+          "cachedResultName": "clinica sesiones",
+          "cachedResultUrl": "/projects/z7hqlbywgceCnDAO/datatables/kr2YJTIc8sS2k1iX"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "keyValue": "={{ $('Preparar agenda').first().json.token }}"
+            }
+          ]
+        },
+        "limit": 1,
+        "orderBy": true,
+        "orderByDirection": "ASC"
+      },
+      "id": "5fa8e98d-1611-43f1-bd3f-01c6ad6b7176",
+      "name": "Leer sesión",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -112,
+        64
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TjF0BAUzPJH4Z756",
+          "mode": "list",
+          "cachedResultName": "clinica horarios",
+          "cachedResultUrl": "/projects/z7hqlbywgceCnDAO/datatables/TjF0BAUzPJH4Z756"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "especialidad",
+              "keyValue": "={{ $('Preparar agenda').first().json.especialidad || '__ninguna__' }}"
+            },
+            {
+              "keyName": "estado",
+              "keyValue": "ocupado"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "e7209bbe-6df0-480e-bdbe-6d4f7a719e6f",
+      "name": "Leer citas ocupadas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        64
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "pvAEdj39bPSsNvZ9",
+          "mode": "list",
+          "cachedResultName": "clinica auditoria",
+          "cachedResultUrl": "/projects/z7hqlbywgceCnDAO/datatables/pvAEdj39bPSsNvZ9"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "={{ $('Preparar agenda').first().json.accion }}",
+            "cedula_ref": "={{ $('Preparar agenda').first().json.ref }}",
+            "cedula_mask": "={{ $('Preparar agenda').first().json.mask }}",
+            "resultado": "={{ $('Resultado').first().json.resultado }}",
+            "detalle": "={{ $('Resultado').first().json.detalle }}",
+            "ts": "={{ $('Preparar agenda').first().json.ahora }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "cedula_ref",
+              "displayName": "cedula_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "cedula_mask",
+              "displayName": "cedula_mask",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "resultado",
+              "displayName": "resultado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ts",
+              "displayName": "ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "165a0a32-f49b-4b70-b5e3-22d6a2e587ee",
+      "name": "Registrar en auditoría",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3488,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b6d1dddf-de73-4134-8d08-9686e90428a1",
+              "leftValue": "={{ $('Resultado').first().json.agendar === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "488a3a46-7708-430c-840f-55e60e09bd7c",
+      "name": "¿Agendar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2768,
+        64
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TjF0BAUzPJH4Z756",
+          "mode": "list",
+          "cachedResultName": "clinica horarios",
+          "cachedResultUrl": "/projects/z7hqlbywgceCnDAO/datatables/TjF0BAUzPJH4Z756"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "slot_id": "={{ $('Resultado').first().json.slot.slot_id }}",
+            "especialidad": "={{ $('Resultado').first().json.slot.especialidad }}",
+            "medico": "={{ $('Resultado').first().json.slot.medico }}",
+            "fecha": "={{ $('Resultado').first().json.slot.fecha }}",
+            "hora": "={{ $('Resultado').first().json.slot.hora }}",
+            "estado": "ocupado",
+            "cedula_ref": "={{ $('Preparar agenda').first().json.ref }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "especialidad",
+              "displayName": "especialidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "medico",
+              "displayName": "medico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hora",
+              "displayName": "hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cedula_ref",
+              "displayName": "cedula_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e561d938-1d36-476d-8dcc-9a73258f3928",
+      "name": "Ocupar horario",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3008,
+        -64
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TU_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "dataset_pacientes_citas.csv"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "cedula": "={{ String(Number($('Preparar agenda').first().json.cedula)) }}",
+            "proxima_cita": "={{ $('Resultado').first().json.slot.fecha + ' ' + $('Resultado').first().json.slot.hora }}",
+            "estado_cita": "Agendada"
+          },
+          "matchingColumns": [
+            "cedula"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "nombres",
+              "displayName": "nombres",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "apellidos",
+              "displayName": "apellidos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pregunta_seguridad",
+              "displayName": "pregunta_seguridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "respuesta_seguridad",
+              "displayName": "respuesta_seguridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "proxima_cita",
+              "displayName": "proxima_cita",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado_cita",
+              "displayName": "estado_cita",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "aceptacion_chatbot",
+              "displayName": "aceptacion_chatbot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d0819c95-b590-4d2d-a20c-b5cbbff7d084",
+      "name": "Actualizar cita en Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3248,
+        -64
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lo único que recibe Hermes.\nreturn [{ json: $('Resultado').first().json.respuesta }];"
+      },
+      "id": "a6b447ba-e6f9-4a7d-a2c8-46404de7159a",
+      "name": "Respuesta para Hermes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3728,
+        80
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "927c13ac-2b87-4fc0-8482-d0bf5b170232",
+              "leftValue": "={{ $('Preparar agenda').first().json.valida }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "93d03581-a830-41af-a16e-da5eaf69e293",
+              "leftValue": "={{ $json.token }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Preparar agenda').first().json.token }}"
+            },
+            {
+              "id": "615bebaa-e8c3-4dd3-986c-6810ae859108",
+              "leftValue": "={{ $json.cedula_ref }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $('Preparar agenda').first().json.ref }}"
+            },
+            {
+              "id": "9278ce97-32d4-42f8-8999-65b5de7fa616",
+              "leftValue": "={{ Number($json.expira) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": "={{ $('Preparar agenda').first().json.ahora }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c422c82c-6b79-4fe5-881f-4904306888c2",
+      "name": "¿Sesión válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: false, mensaje: 'La sesión no es válida o expiró. Primero hay que verificar la identidad con validar_paciente.' }, resultado: 'sesion_invalida', detalle: '' } }}",
+        "options": {}
+      },
+      "id": "cf6731b2-e662-488e-a448-cffad3c6c672",
+      "name": "Responder sesión inválida",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        368,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "686ce413-2a70-429f-b7bb-74e04ec25996",
+              "leftValue": "={{ $('Preparar agenda').first().json.especialidad }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6e2f4e88-b94f-4e00-9e48-7d5940fe98f3",
+      "name": "¿Especialidad reconocida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        368,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: false, mensaje: 'Especialidad no reconocida. Elija una de la lista.', especialidades_disponibles: ['Medicina General', 'Pediatría', 'Cardiología', 'Dermatología', 'Ginecología', 'Traumatología'] }, resultado: 'especialidad_invalida', detalle: '' } }}",
+        "options": {}
+      },
+      "id": "407a0bee-d8f1-4b5b-b64e-d4bf3e7de367",
+      "name": "Responder especialidad inválida",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        608,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Horario de atención lun-vie, 9:00 a 17:00, citas de 1 hora. La tabla solo guarda las ocupadas.\nconst HORA_INICIO = 9, HORA_FIN = 17, DIAS_ADELANTE = 14;\nconst d = $('Preparar agenda').first().json;\nconst MEDICOS = {\n  'Medicina General': 'Dr. Salinas (demo)', 'Pediatría': 'Dra. Andrade (demo)', 'Cardiología': 'Dr. Ponce (demo)',\n  'Dermatología': 'Dra. Villamar (demo)', 'Ginecología': 'Dra. Coello (demo)', 'Traumatología': 'Dr. Aguirre (demo)'\n};\nconst medico = MEDICOS[d.especialidad];\nconst DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\nconst pad = n => String(n).padStart(2, '0');\nconst cuando = (fecha, hora) => new Date(`${fecha}T${hora}:00-05:00`).getTime(); // hora de Ecuador\n\n// La tabla devuelve fecha como \"2026-12-14T00:00:00.000Z\". Una hora mal formada no bloquearía\n// su slot y permitiría doble reserva, por eso falla en vez de ignorarla.\nfunction claveOcupada(cita) {\n  if (!/^\\d{2}:\\d{2}$/.test(cita.hora)) throw new Error(`Cita ${cita.slot_id} con hora inválida: \"${cita.hora}\"`);\n  return `${String(cita.fecha).slice(0, 10)}T${cita.hora}`;\n}\n\nconst citas = $input.all().map(i => i.json).filter(r => r && Object.keys(r).length > 0);\nconst ocupados = new Set(citas.map(claveOcupada));\nconst hoy = new Date(d.ahora - 5 * 3600e3); // fecha en Ecuador (UTC-5)\nconst disponibles = [];\n\nfor (let i = 0; i < DIAS_ADELANTE; i++) {\n  const dia = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() + i));\n  if (dia.getUTCDay() === 0 || dia.getUTCDay() === 6) continue;\n  const fecha = dia.toISOString().slice(0, 10);\n  for (let h = HORA_INICIO; h < HORA_FIN; h++) {\n    const hora = `${pad(h)}:00`;\n    const slot_id = `${fecha}T${hora}`;\n    if (cuando(fecha, hora) > d.ahora && !ocupados.has(slot_id)) disponibles.push({ slot_id, fecha, dia: DIAS_SEMANA[dia.getUTCDay()], hora, medico });\n  }\n}\n\nreturn [{ json: { ...d, disponibles } }];\n"
+      },
+      "id": "a8ad7935-7790-43b8-86b2-3342f5deac50",
+      "name": "Calcular horarios disponibles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        64
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6eaaf48-3a61-42ce-9568-10a4128251df",
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "horarios"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "horarios"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4f27036c-5007-46e8-b64e-4bf9a6da19d6",
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "disponibilidad"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "disponibilidad"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f55a7b04-d1ce-4236-8a6a-50168e742a12",
+                    "leftValue": "={{ $json.accion }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "agendar"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "agendar"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otra"
+        }
+      },
+      "id": "64ce6bbb-33e4-464a-a19a-006fb4b434d9",
+      "name": "Acción",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1328,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$json, mostrar: $json.disponibles.filter(s => [...new Set($json.disponibles.map(x => x.fecha))].slice(0, 3).includes(s.fecha)) } }}",
+        "options": {}
+      },
+      "id": "148ff865-8c50-44f9-8eaa-f009d1dcaccd",
+      "name": "Próximos 3 días",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f894309b-6de1-4baa-a1ca-ca99357c798d",
+              "leftValue": "={{ $json.fecha }}",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              },
+              "rightValue": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "12b9de74-0eb6-49cd-93b4-5152b5e03ba7",
+      "name": "¿Fecha válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: false, mensaje: 'Indique la fecha en formato AAAA-MM-DD.' }, resultado: 'fecha_invalida', detalle: $json.fecha } }}",
+        "options": {}
+      },
+      "id": "828cd2eb-c987-4290-b336-6462664dcc77",
+      "name": "Responder fecha inválida",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$json, mostrar: $json.disponibles.filter(s => s.fecha === $json.fecha) } }}",
+        "options": {}
+      },
+      "id": "0e5e94ae-c85b-49c6-8dcb-14b3a05435dd",
+      "name": "Horarios del día",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d9943840-8961-4252-ab53-06e823ab096a",
+              "leftValue": "={{ $json.mostrar }}",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9585e5c8-cd5d-47e2-9caf-b65d08ac1255",
+      "name": "¿Hay horarios para mostrar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: true, especialidad: $json.especialidad, horarios: $json.mostrar }, resultado: $json.accion, detalle: [$json.especialidad, $json.fecha].filter(Boolean).join(' ') } }}",
+        "options": {}
+      },
+      "id": "89a17031-226e-40d4-affd-2875c38e936e",
+      "name": "Responder horarios",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2288,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: true, especialidad: $json.especialidad, horarios: [], mensaje: 'No hay horarios libres para esta consulta. Se atiende de lunes a viernes y se puede consultar hasta 14 días adelante. Si necesita ayuda, comuníquese con la clínica al 04-000-0000 (número de demostración).' }, resultado: 'sin_horarios', detalle: [$json.especialidad, $json.fecha].filter(Boolean).join(' ') } }}",
+        "options": {}
+      },
+      "id": "02b7bdb1-919c-4b35-b23a-f4d6b5be162f",
+      "name": "Responder sin horarios",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2288,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "481fbb7d-f991-437f-985a-1f5a45baeb46",
+              "leftValue": "={{ $json.disponibles.some(s => s.slot_id === $json.slot_id) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4b1bd873-ae2c-474c-b163-6000a880ffb2",
+      "name": "¿Horario sigue libre?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ (s => ({ respuesta: { ok: true, agendada: true, especialidad: $json.especialidad, fecha: s.fecha, hora: s.hora, medico: s.medico, mensaje: 'Cita agendada. Llegue 15 minutos antes con su cédula.' }, resultado: 'agendada', detalle: s.slot_id, agendar: true, slot: { ...s, especialidad: $json.especialidad } }))($json.disponibles.find(s => s.slot_id === $json.slot_id)) }}",
+        "options": {}
+      },
+      "id": "f298e7a4-9ce0-42fc-a1eb-a4bd20268abb",
+      "name": "Responder cita agendada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: false, mensaje: 'Ese horario ya no está disponible. Consulte los horarios de nuevo.' }, resultado: 'agendar_no_disponible', detalle: $json.slot_id } }}",
+        "options": {}
+      },
+      "id": "ddb9dc3c-198d-4409-bcbf-d35ccb4f18f4",
+      "name": "Responder horario no disponible",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1808,
+        460
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "214cd948-f7c4-489a-982d-5099e83d097b",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { respuesta: { ok: false, mensaje: 'Acción no válida.' }, resultado: 'accion_invalida', detalle: $json.accion } }}",
+        "options": {}
+      },
+      "id": "f19011f7-7658-4856-ab8e-4c29f4e5b25a",
+      "name": "Responder acción inválida",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        620
+      ]
+    }
+  ],
+  "connections": {
+    "Cuando Hermes llama": {
+      "main": [
+        [
+          {
+            "node": "Preparar agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar agenda": {
+      "main": [
+        [
+          {
+            "node": "Leer sesión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer sesión": {
+      "main": [
+        [
+          {
+            "node": "¿Sesión válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Sesión válida?": {
+      "main": [
+        [
+          {
+            "node": "¿Especialidad reconocida?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder sesión inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Especialidad reconocida?": {
+      "main": [
+        [
+          {
+            "node": "Leer citas ocupadas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder especialidad inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer citas ocupadas": {
+      "main": [
+        [
+          {
+            "node": "Calcular horarios disponibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular horarios disponibles": {
+      "main": [
+        [
+          {
+            "node": "Acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción": {
+      "main": [
+        [
+          {
+            "node": "Próximos 3 días",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Fecha válida?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Horario sigue libre?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder acción inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Fecha válida?": {
+      "main": [
+        [
+          {
+            "node": "Horarios del día",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder fecha inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horarios del día": {
+      "main": [
+        [
+          {
+            "node": "¿Hay horarios para mostrar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay horarios para mostrar?": {
+      "main": [
+        [
+          {
+            "node": "Responder horarios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder sin horarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Horario sigue libre?": {
+      "main": [
+        [
+          {
+            "node": "Responder cita agendada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder horario no disponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en auditoría": {
+      "main": [
+        [
+          {
+            "node": "Respuesta para Hermes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ocupar horario": {
+      "main": [
+        [
+          {
+            "node": "Actualizar cita en Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar cita en Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Registrar en auditoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Agendar?": {
+      "main": [
+        [
+          {
+            "node": "Ocupar horario",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar en auditoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "¿Agendar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder sesión inválida": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder especialidad inválida": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder fecha inválida": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder horarios": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder sin horarios": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder cita agendada": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder horario no disponible": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder acción inválida": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Próximos 3 días": {
+      "main": [
+        [
+          {
+            "node": "¿Hay horarios para mostrar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "tags": []
+}

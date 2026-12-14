@@ -1,0 +1,605 @@
+{
+  "name": "Clínica demo - Servidor MCP para Hermes",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "clinica-pacientes",
+        "authentication": "bearerAuth",
+        "instructions": "Servidor de verificación de pacientes de una clínica (demostración). Reglas obligatorias:\n1. Antes de pedir la cédula, informa al paciente: \"Usaremos su cédula y su respuesta de seguridad solo para verificar su identidad y mostrarle su cita.\" Continúa solo si acepta.\n2. Orden: obtener_pregunta_seguridad -> el paciente responde -> validar_paciente -> (opcional) consultar_cita_con_token.\n3. Usa solo lo que escriba el paciente. Nunca inventes, adivines ni sugieras respuestas de seguridad, y nunca pruebes varias respuestas por tu cuenta.\n4. Nunca guardes cédulas, respuestas ni tokens en memoria, notas o archivos.\n5. Nunca reveles el token_sesion ni el slot_id al paciente; úsalos solo en las herramientas que los piden.\n6. Si la verificación falla, no expliques el motivo; repite el mensaje de la herramienta.\n7. Si la herramienta indica bloqueo o falta de consentimiento, da el contacto de la clínica y no insistas.\n8. Agenda: si el paciente quiere una cita nueva, primero verifica su identidad. Luego TÚ eliges la especialidad con unas pocas preguntas, siguiendo la guía de ver_horarios_disponibles (especialidades: Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología). Ante señales de alarma, indica llamar al 911 y no continúes.\n9. Propón la especialidad como sugerencia y deja que el paciente la confirme o elija otra. Luego usa ver_horarios_disponibles (3 próximos días con cupo, resumidos por día). Si pide otro día concreto, usa consultar_disponibilidad con la fecha en AAAA-MM-DD.\n10. Antes de agendar_cita, repite la especialidad, la fecha, la hora y el médico, y espera un \"sí\" explícito. Nunca agendes por tu cuenta."
+      },
+      "id": "8a63265a-a1b3-4873-aa06-1d573467cf98",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Paso 1 de la verificación. Recibe la cédula del paciente y devuelve SOLO su pregunta de seguridad. No devuelve datos personales. Pide la cédula al paciente antes de usarla.",
+        "workflowId": {
+          "__rl": true,
+          "value": "tleN8qmIiqJtOBEr",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tleN8qmIiqJtOBEr",
+          "cachedResultName": "Clínica demo - Validar paciente (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "pregunta",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos que escribió el paciente', 'string') }}",
+            "respuesta": "",
+            "token": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "0ff07e79-eda0-40c9-846c-cbb18c098909",
+      "name": "obtener_pregunta_seguridad",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -280,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Paso 2 de la verificación. Recibe la cédula y la respuesta del paciente a su pregunta de seguridad. Si la verificación es correcta y el paciente aceptó usar el chatbot, devuelve su nombre, próxima cita y estado. Si falla, no reveles por qué. Tras 3 intentos fallidos la cédula queda bloqueada.",
+        "workflowId": {
+          "__rl": true,
+          "value": "tleN8qmIiqJtOBEr",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tleN8qmIiqJtOBEr",
+          "cachedResultName": "Clínica demo - Validar paciente (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "validar",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos que escribió el paciente', 'string') }}",
+            "respuesta": "={{ $fromAI('respuesta', 'Respuesta exacta del paciente a su pregunta de seguridad', 'string') }}",
+            "token": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "3610db07-167d-41ea-9af8-d0d7848fae44",
+      "name": "validar_paciente",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -60,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Paso opcional después de validar_paciente. Consulta de nuevo la próxima cita del MISMO paciente usando la cédula y el token_sesion que devolvió validar_paciente, sin repetir la pregunta de seguridad. El token dura 10 minutos y solo sirve para esa cédula. Si expiró, hay que verificar de nuevo.",
+        "workflowId": {
+          "__rl": true,
+          "value": "tleN8qmIiqJtOBEr",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/tleN8qmIiqJtOBEr",
+          "cachedResultName": "Clínica demo - Validar paciente (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "cita",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos que escribió el paciente', 'string') }}",
+            "respuesta": "",
+            "token": "={{ $fromAI('token', 'token_sesion devuelto por validar_paciente', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b10a7586-a0f6-4d8d-ac70-d1057ac5d21d",
+      "name": "consultar_cita_con_token",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        160,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Muestra los horarios libres de los próximos 3 días con disponibilidad de una especialidad. Preséntalos agrupados por día y resumidos, uniendo horas consecutivas (ej. \"el lunes 14: de 9:00 a 12:00 y a las 15:00; el martes 15: ...\"), y pregunta si desea ver otro día específico con consultar_disponibilidad. Requiere la cédula y el token_sesion de un paciente ya verificado con validar_paciente. Muestra al paciente fecha, hora y médico, pero no el slot_id.\n\nEspecialidades disponibles (usa el nombre exacto): Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología.\nCómo elegirla (eres tú quien la propone, no hay otra herramienta para esto):\n1. Haz al paciente de 3 a 5 preguntas breves, de una en una: qué siente o por qué quiere la cita, desde cuándo, en qué parte del cuerpo y si la cita es para un niño.\n2. Guía: menores de 15 años → Pediatría; corazón, palpitaciones o presión alta → Cardiología; piel, cabello, uñas, manchas o picazón → Dermatología; menstruación, embarazo o control ginecológico → Ginecología; huesos, articulaciones, golpes, esguinces o espalda → Traumatología; síntomas generales, controles o si hay dudas → Medicina General.\n3. SEÑALES DE ALARMA (dolor u opresión en el pecho, falta de aire, desmayo, convulsión, sangrado abundante, debilidad o adormecimiento súbito de un lado del cuerpo, dificultad para hablar, ideas de hacerse daño): NO uses esta herramienta. Responde solo: \"Lo que describes puede ser una emergencia. Llama al 911 o acude a emergencias ahora. Este chat no atiende emergencias.\"\n4. Preséntala como sugerencia, nunca como diagnóstico: \"Te recomiendo X. Es solo una sugerencia: también puedes elegir Medicina General, otra especialidad o hablar con una persona de la clínica.\" Usa la especialidad que el paciente elija, sin insistir.\n5. No guardes ni repitas los síntomas en otras herramientas.",
+        "workflowId": {
+          "__rl": true,
+          "value": "BfRCF617daCzCJSY",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BfRCF617daCzCJSY",
+          "cachedResultName": "Clínica demo - Agenda (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "horarios",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos del paciente ya verificado', 'string') }}",
+            "token": "={{ $fromAI('token', 'token_sesion devuelto por validar_paciente', 'string') }}",
+            "especialidad": "={{ $fromAI('especialidad', 'Una de: Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología. La que el paciente confirmó.', 'string') }}",
+            "slot_id": "",
+            "fecha": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "especialidad",
+              "displayName": "especialidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "41fa2ab7-d777-4fba-9cc2-4a12e2975dc0",
+      "name": "ver_horarios_disponibles",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        380,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Muestra todos los horarios libres de una especialidad en una fecha concreta. Úsala cuando el paciente pida un día específico (\"el viernes\", \"el 20\", \"la próxima semana\") o más opciones que las de ver_horarios_disponibles. Convierte lo que diga el paciente a AAAA-MM-DD usando la fecha de hoy. Se atiende de lunes a viernes, de 9:00 a 17:00. Requiere la cédula y el token_sesion de un paciente ya verificado, y la especialidad ya confirmada con el paciente. Muestra fecha, hora y médico, pero no el slot_id.",
+        "workflowId": {
+          "__rl": true,
+          "value": "BfRCF617daCzCJSY",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BfRCF617daCzCJSY",
+          "cachedResultName": "Clínica demo - Agenda (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "disponibilidad",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos del paciente ya verificado', 'string') }}",
+            "token": "={{ $fromAI('token', 'token_sesion devuelto por validar_paciente', 'string') }}",
+            "especialidad": "={{ $fromAI('especialidad', 'Una de: Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología. La que el paciente confirmó.', 'string') }}",
+            "slot_id": "",
+            "fecha": "={{ $fromAI('fecha', 'Fecha a consultar en formato AAAA-MM-DD', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "especialidad",
+              "displayName": "especialidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "8801fc6f-76d3-4b98-9204-1f7f108167b3",
+      "name": "consultar_disponibilidad",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        600,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Agenda la cita en el horario elegido. Úsala SOLO después de mostrar al paciente la especialidad, la fecha y la hora y de que responda explícitamente que sí. Requiere cédula, token_sesion, especialidad y el slot_id devuelto por ver_horarios_disponibles.",
+        "workflowId": {
+          "__rl": true,
+          "value": "BfRCF617daCzCJSY",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BfRCF617daCzCJSY",
+          "cachedResultName": "Clínica demo - Agenda (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "agendar",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos del paciente ya verificado', 'string') }}",
+            "token": "={{ $fromAI('token', 'token_sesion devuelto por validar_paciente', 'string') }}",
+            "especialidad": "={{ $fromAI('especialidad', 'Una de: Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología. La misma que se usó en ver_horarios_disponibles.', 'string') }}",
+            "slot_id": "={{ $fromAI('slot_id', 'slot_id del horario elegido, devuelto por ver_horarios_disponibles', 'string') }}",
+            "fecha": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "especialidad",
+              "displayName": "especialidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "f1710dfe-6023-4b8a-baf5-f4816f3b5a00",
+      "name": "agendar_cita",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "obtener_pregunta_seguridad": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validar_paciente": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_cita_con_token": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ver_horarios_disponibles": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_disponibilidad": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agendar_cita": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "tags": []
+}
