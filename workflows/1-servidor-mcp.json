@@ -5,7 +5,7 @@
       "parameters": {
         "path": "clinica-pacientes",
         "authentication": "bearerAuth",
-        "instructions": "Servidor de verificación de pacientes de una clínica (demostración). Reglas obligatorias:\n1. Antes de pedir la cédula, informa al paciente: \"Usaremos su cédula y su respuesta de seguridad solo para verificar su identidad y mostrarle su cita.\" Continúa solo si acepta.\n2. Orden: obtener_pregunta_seguridad -> el paciente responde -> validar_paciente -> (opcional) consultar_cita_con_token.\n3. Usa solo lo que escriba el paciente. Nunca inventes, adivines ni sugieras respuestas de seguridad, y nunca pruebes varias respuestas por tu cuenta.\n4. Nunca guardes cédulas, respuestas ni tokens en memoria, notas o archivos.\n5. Nunca reveles el token_sesion ni el slot_id al paciente; úsalos solo en las herramientas que los piden.\n6. Si la verificación falla, no expliques el motivo; repite el mensaje de la herramienta.\n7. Si la herramienta indica bloqueo o falta de consentimiento, da el contacto de la clínica y no insistas.\n8. Agenda: si el paciente quiere una cita nueva, primero verifica su identidad. Luego TÚ eliges la especialidad con unas pocas preguntas, siguiendo la guía de ver_horarios_disponibles (especialidades: Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología). Ante señales de alarma, indica llamar al 911 y no continúes.\n9. Propón la especialidad como sugerencia y deja que el paciente la confirme o elija otra. Luego usa ver_horarios_disponibles (3 próximos días con cupo, resumidos por día). Si pide otro día concreto, usa consultar_disponibilidad con la fecha en AAAA-MM-DD.\n10. Antes de agendar_cita, repite la especialidad, la fecha, la hora y el médico, y espera un \"sí\" explícito. Nunca agendes por tu cuenta."
+        "instructions": "Servidor de verificación de pacientes de una clínica (demostración). Reglas obligatorias:\n1. Antes de pedir la cédula, informa al paciente: \"Usaremos su cédula y su respuesta de seguridad solo para verificar su identidad y mostrarle su cita.\" Continúa solo si acepta.\n2. Orden: obtener_pregunta_seguridad -> el paciente responde -> validar_paciente -> (opcional) consultar_cita_con_token.\n3. Usa solo lo que escriba el paciente. Nunca inventes, adivines ni sugieras respuestas de seguridad, y nunca pruebes varias respuestas por tu cuenta.\n4. Nunca guardes cédulas, respuestas ni tokens en memoria, notas o archivos.\n5. Nunca reveles el token_sesion ni el slot_id al paciente; úsalos solo en las herramientas que los piden.\n6. Si la verificación falla, no expliques el motivo; repite el mensaje de la herramienta.\n7. Si la herramienta indica bloqueo o falta de consentimiento, da el contacto de la clínica y no insistas.\n8. Agenda: si el paciente quiere una cita nueva, primero verifica su identidad. Luego TÚ eliges la especialidad con unas pocas preguntas, siguiendo la guía de ver_horarios_disponibles (especialidades: Medicina General, Pediatría, Cardiología, Dermatología, Ginecología, Traumatología). Ante señales de alarma, indica llamar al 911 y no continúes.\n9. Propón la especialidad como sugerencia y deja que el paciente la confirme o elija otra. Luego usa ver_horarios_disponibles (3 próximos días con cupo, resumidos por día). Si pide otro día concreto, usa consultar_disponibilidad con la fecha en AAAA-MM-DD. Si pregunta qué citas tiene, usa consultar_mis_citas.\n10. Antes de agendar_cita, repite la especialidad, la fecha, la hora y el médico, y espera un \"sí\" explícito. Nunca agendes por tu cuenta."
       },
       "id": "8a63265a-a1b3-4873-aa06-1d573467cf98",
       "name": "MCP Server Trigger",
@@ -86,7 +86,7 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        -280,
+        -400,
         260
       ]
     },
@@ -160,7 +160,7 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        -60,
+        -180,
         260
       ]
     },
@@ -234,7 +234,103 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        160,
+        40,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Lista las citas futuras que el paciente tiene agendadas por este medio (especialidad, fecha, hora y médico). Úsala cuando pregunte qué citas tiene, o antes de agendar para evitar duplicados. Requiere la cédula y el token_sesion de un paciente ya verificado con validar_paciente. Su cita registrada con anterioridad se obtiene con consultar_cita_con_token: preséntala aparte, como cita registrada anteriormente, y no la repitas si coincide con una de la lista. No hay forma de cancelar ni cambiar citas por aquí: indica que llame a la clínica al 04-000-0000.",
+        "workflowId": {
+          "__rl": true,
+          "value": "BfRCF617daCzCJSY",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BfRCF617daCzCJSY",
+          "cachedResultName": "Clínica demo - Agenda (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accion": "mis_citas",
+            "cedula": "={{ $fromAI('cedula', 'Cédula de 10 dígitos del paciente ya verificado', 'string') }}",
+            "token": "={{ $fromAI('token', 'token_sesion devuelto por validar_paciente', 'string') }}",
+            "especialidad": "",
+            "slot_id": "",
+            "fecha": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cedula",
+              "displayName": "cedula",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "especialidad",
+              "displayName": "especialidad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "f6fcdcda-14f6-441d-993c-b38600acda5c",
+      "name": "consultar_mis_citas",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        260,
         260
       ]
     },
@@ -330,7 +426,7 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        380,
+        480,
         260
       ]
     },
@@ -426,7 +522,7 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        600,
+        700,
         260
       ]
     },
@@ -522,7 +618,7 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        820,
+        920,
         260
       ]
     }
@@ -551,6 +647,17 @@
       ]
     },
     "consultar_cita_con_token": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_mis_citas": {
       "ai_tool": [
         [
           {
