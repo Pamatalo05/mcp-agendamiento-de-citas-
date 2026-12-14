@@ -89,7 +89,7 @@ Como prompt del sistema usa **hermes/prompt-asistente-citas.md** (en Hermes va e
 
 > Recomendación: conecta a este bot solo el servidor MCP de la clínica. Las herramientas administrativas (calendario, logs) deben ir en otro servidor con otro token.
 
-## Próximos pasos
+## Implementaciones futuras
 
 - Texto de consentimiento versionado y opción de darse de baja.
 - Respuestas de seguridad guardadas con hash.
