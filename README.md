@@ -92,4 +92,4 @@ Guarda el token en el archivo .env de Hermes, nunca en el repositorio.
 ## Equipo
 
 - Paulo Tapia
-- Alan Bajaña
+- Gabriel Salvador
